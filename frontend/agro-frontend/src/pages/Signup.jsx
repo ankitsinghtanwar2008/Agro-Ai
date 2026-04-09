@@ -212,7 +212,7 @@ function PasswordField({ placeholder, value, onChange, show, toggleShow }) {
         onClick={toggleShow}
         className="absolute right-2 top-2 text-lg"
       >
-        {show ? "🙈" : "👀"}
+        {show ? "👀" : "🙈"}
       </button>
     </div>
   );
