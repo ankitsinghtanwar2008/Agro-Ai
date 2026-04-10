@@ -20,8 +20,9 @@ export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  // 🔐 CAPTCHA
   const generateCaptcha = () => {
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
     let cap = "";
     for (let i = 0; i < 6; i++) {
       cap += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -33,89 +34,114 @@ export default function Signup() {
     generateCaptcha();
   }, []);
 
+  // 📧 Email Auto Fill
   const handleEmailChange = (e) => {
     let value = e.target.value;
     if (value.endsWith("@")) {
-      value = value + "gmail.com";
+      value += "gmail.com";
     }
     setData({ ...data, email: value });
   };
 
+  // 📱 Fake OTP
   const sendOtp = () => {
-    alert("OTP Sent 📩 (Enter any 4 digits)");
+    if (!data.mobile) return alert("Enter mobile number first");
+    alert("📩 OTP Sent Successfully ");
   };
 
   const verifyOtp = () => {
-    const otp = data.otp.trim();
-    if (/^\d{4}$/.test(otp)) {
+    if (/^\d{4}$/.test(data.otp)) {
       setOtpVerified(true);
-      alert("OTP Verified ✅");
+      alert("✅ OTP Verified");
     } else {
-      alert("Invalid OTP ❌ (Enter 4 digits)");
+      alert("❌ Enter any 4 digit OTP");
     }
   };
 
-  const handleSubmit = () => {
+  // 🚀 SUBMIT (🔥 ONLY THIS PART UPDATED)
+  const handleSubmit = async () => {
     if (!otpVerified) {
-      alert("Please verify OTP first!");
+      alert("Verify OTP first!");
       return;
     }
+
     if (data.password !== data.confirmPassword) {
       alert("Passwords do not match!");
       return;
     }
-    if (data.captchaInput.trim() !== captcha) {
+
+    if (data.captchaInput !== captcha) {
       alert("Wrong Captcha!");
       generateCaptcha();
       return;
     }
-    alert("Signup Successful 🎉");
-    navigate("/login");
+
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          name: data.name,
+          email: data.email.trim().toLowerCase(),
+          password: data.password.trim()
+        })
+      });
+
+      const result = await res.json();
+
+      if (!res.ok) {
+        alert("❌ " + result.message);
+        return;
+      }
+
+      alert("✅ Signup Successful");
+      navigate("/login");
+
+    } catch (err) {
+      alert("❌ Server Error");
+    }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0b0f19] text-white relative overflow-hidden">
-      {/* Elegant gradient background */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.15),transparent_50%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom,_rgba(168,85,247,0.12),transparent_50%)]" />
+    <div className="min-h-screen flex items-center justify-center bg-[#0a0f1a] text-white relative overflow-hidden">
+
+      {/* Background Glow */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(79,70,229,0.15),transparent_50%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_right,_rgba(16,185,129,0.1),transparent_50%)]" />
 
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
+        initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="relative w-[380px] p-8 rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10 shadow-[0_10px_40px_rgba(0,0,0,0.6)]"
+        className="relative w-[380px] p-8 rounded-3xl bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl"
       >
+
         {/* Header */}
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold tracking-wide text-white/90">
-            Create Account
-          </h2>
-          <button
-            onClick={() => navigate("/login")}
-            className="text-sm text-white/60 hover:text-white transition"
-          >
+        <div className="flex justify-between items-center mb-5">
+          <h2 className="text-xl font-semibold">Create Account</h2>
+          <button onClick={() => navigate("/login")} className="text-sm text-indigo-400 hover:text-indigo-300">
             Login
           </button>
         </div>
 
         {/* Inputs */}
         <div className="space-y-3">
-          <InputField placeholder="Full Name" onChange={(e) => setData({ ...data, name: e.target.value })} />
 
-          <InputField
-            type="email"
-            placeholder="Email"
+          <Input placeholder="Full Name"
+            onChange={(e) => setData({ ...data, name: e.target.value })} />
+
+          <Input placeholder="Email"
             value={data.email}
-            onChange={handleEmailChange}
-          />
+            onChange={handleEmailChange} />
 
-          {/* Password with Monkey Toggle */}
+          {/* Password */}
           <PasswordField
             placeholder="Password"
             value={data.password}
             onChange={(e) => setData({ ...data, password: e.target.value })}
             show={showPassword}
-            toggleShow={() => setShowPassword(!showPassword)}
+            toggle={() => setShowPassword(!showPassword)}
           />
 
           <PasswordField
@@ -123,81 +149,67 @@ export default function Signup() {
             value={data.confirmPassword}
             onChange={(e) => setData({ ...data, confirmPassword: e.target.value })}
             show={showConfirmPassword}
-            toggleShow={() => setShowConfirmPassword(!showConfirmPassword)}
+            toggle={() => setShowConfirmPassword(!showConfirmPassword)}
           />
 
           {/* Mobile + OTP */}
           <div className="flex gap-2">
-            <InputField
-              placeholder="Mobile"
-              onChange={(e) => setData({ ...data, mobile: e.target.value })}
-            />
-            <button
-              onClick={sendOtp}
-              className="px-4 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition"
-            >
-              Send
+            <Input placeholder="Mobile Number"
+              onChange={(e) => setData({ ...data, mobile: e.target.value })} />
+            <button onClick={sendOtp} className="px-3 bg-white/10 rounded-lg">
+              Send OTP
             </button>
           </div>
 
           <div className="flex gap-2">
-            <InputField
-              placeholder="OTP"
-              value={data.otp}
-              onChange={(e) => setData({ ...data, otp: e.target.value })}
-            />
-            <button
-              onClick={verifyOtp}
-              className="px-4 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition"
-            >
+            <Input placeholder="Enter OTP"
+              onChange={(e) => setData({ ...data, otp: e.target.value })} />
+            <button onClick={verifyOtp} className="px-3 bg-white/10 rounded-lg">
               Verify
             </button>
           </div>
 
-          {/* Captcha */}
-          <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-sm">
-            <span className="tracking-widest text-white/80">{captcha}</span>
-            <button
-              onClick={generateCaptcha}
-              className="text-white/50 hover:text-white"
-            >
+          {/* CAPTCHA */}
+          <div className="flex justify-between items-center bg-black/40 px-3 py-2 rounded-lg">
+            <span className="tracking-widest font-mono">{captcha}</span>
+            <button onClick={generateCaptcha} className="text-sm text-gray-400 hover:text-white">
               Refresh
             </button>
           </div>
 
-          <InputField
-            placeholder="Enter Captcha"
-            onChange={(e) => setData({ ...data, captchaInput: e.target.value })}
-          />
+          <Input placeholder="Enter Captcha"
+            onChange={(e) => setData({ ...data, captchaInput: e.target.value })} />
+
         </div>
 
         {/* Submit */}
         <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
+          whileTap={{ scale: 0.95 }}
           onClick={handleSubmit}
-          className="mt-5 w-full py-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium shadow-lg hover:opacity-90 transition"
+          className="mt-5 w-full py-2 bg-gradient-to-r from-indigo-600 to-blue-600 rounded-lg font-medium"
         >
           Create Account
         </motion.button>
+
       </motion.div>
     </div>
   );
 }
 
-function InputField({ type = "text", placeholder, value, onChange }) {
+// 🔹 INPUT COMPONENT
+function Input({ placeholder, value, onChange }) {
   return (
     <input
-      type={type}
       placeholder={placeholder}
       value={value}
       onChange={onChange}
-      className="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/10 placeholder:text-white/40 text-white/90 focus:outline-none focus:ring-1 focus:ring-blue-500 transition"
+      className="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/10 focus:outline-none focus:ring-1 focus:ring-indigo-500"
     />
   );
 }
 
-function PasswordField({ placeholder, value, onChange, show, toggleShow }) {
+// 🔹 PASSWORD COMPONENT
+function PasswordField({ placeholder, value, onChange, show, toggle }) {
   return (
     <div className="relative">
       <input
@@ -205,12 +217,12 @@ function PasswordField({ placeholder, value, onChange, show, toggleShow }) {
         placeholder={placeholder}
         value={value}
         onChange={onChange}
-        className="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/10 placeholder:text-white/40 text-white/90 focus:outline-none focus:ring-1 focus:ring-blue-500 transition"
+        className="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/10"
       />
       <button
         type="button"
-        onClick={toggleShow}
-        className="absolute right-2 top-2 text-lg"
+        onClick={toggle}
+        className="absolute right-3 top-2 text-lg"
       >
         {show ? "👀" : "🙈"}
       </button>

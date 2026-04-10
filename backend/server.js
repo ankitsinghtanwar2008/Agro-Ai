@@ -1,114 +1,97 @@
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
-import dotenv from "dotenv";
-import authRoutes from "./routes/auth.js";
-import multer from "multer";
-import path from "path";
-import fs from "fs";
-import axios from "axios"; // 🔥 Naya add hua
-import FormData from "form-data"; // 🔥 Naya add hua
-
-dotenv.config();
+import bcrypt from "bcrypt";
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
-// 🔥 Step 1: Uploads folder check
-const uploadDir = "./uploads";
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir);
-}
+// ✅ MongoDB Connect
+mongoose.connect("mongodb://127.0.0.1:27017/agroai")
+  .then(() => console.log("✅ MongoDB Connected"))
+  .catch(err => console.log(err));
 
-// 🔥 Step 2: Multer Storage Setup
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, "uploads/");
-  },
-  filename: (req, file, cb) => {
-    cb(null, "IMAGE-" + Date.now() + path.extname(file.originalname));
-  },
+// ✅ Schema
+const UserSchema = new mongoose.Schema({
+  name: String,
+  email: { type: String, unique: true },
+  password: String
 });
 
-const upload = multer({ storage: storage });
+const User = mongoose.model("User", UserSchema);
 
-// 🔥 Step 3: REAL AI DETECTION API (Python Server se connect)
-app.post("/api/ai/detect", upload.single("image"), async (req, res) => {
+// ================= REGISTER =================
+app.post("/api/auth/register", async (req, res) => {
   try {
-    if (!req.file) {
-      return res.status(400).json({ message: "No image uploaded" });
+    let { name, email, password } = req.body;
+
+    email = email.trim().toLowerCase();
+    password = password.trim();
+
+    const exist = await User.findOne({ email });
+    if (exist) {
+      return res.status(400).json({ message: "User already exists" });
     }
 
-    // 🐍 Python AI Server ko image bhejna
-    const pythonForm = new FormData();
-    pythonForm.append('image', fs.createReadStream(path.join(uploadDir, req.file.filename)));
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Humara Flask server 5001 port pe chalega
-    const pythonRes = await axios.post("http://localhost:5001/predict", pythonForm, {
-      headers: { ...pythonForm.getHeaders() },
+    const newUser = new User({
+      name,
+      email,
+      password: hashedPassword
     });
 
-    const aiPrediction = pythonRes.data;
-    const plantDisease = aiPrediction.prediction; 
-    const confidence = aiPrediction.confidence;
+    await newUser.save();
 
-    // 🔥 Pro Smart Solution Logic (Based on AI Result)
-    let diseaseHi = plantDisease;
-    let solutionEn = "Consult a local agricultural expert for specific treatment.";
-    let solutionHi = "सटीक उपचार के लिए स्थानीय कृषि विशेषज्ञ से सलाह लें।";
-    let severity = "Medium";
+    console.log("✅ USER REGISTERED:", email);
 
-    // Matching logic for solutions
-    if (plantDisease.includes("Early Blight")) {
-        diseaseHi = "अगेती झुलसा (Early Blight)";
-        solutionEn = "Remove infected leaves. Apply copper-based fungicide every 7-10 days.";
-        solutionHi = "संक्रमित पत्तियों को हटा दें। हर 7-10 दिनों में तांबा आधारित कवकनाशी लगाएं।";
-        severity = "High";
-    } else if (plantDisease.includes("Late Blight")) {
-        diseaseHi = "पछेती झुलसा (Late Blight)";
-        solutionEn = "Destroy infected plants. Apply appropriate fungicide immediately.";
-        solutionHi = "संक्रमित पौधों को नष्ट करें। तुरंत उचित कवकनाशी का छिड़काव करें।";
-        severity = "Very High";
-    } else if (plantDisease.includes("healthy")) {
-        diseaseHi = "फसल स्वस्थ है";
-        solutionEn = "Your crop is healthy! Keep maintaining proper water and nutrients.";
-        solutionHi = "आपकी फसल स्वस्थ है! उचित पानी और पोषक तत्व देते रहें।";
-        severity = "Low";
-    }
-
-    const finalResults = {
-      disease: plantDisease,
-      diseaseHi: diseaseHi,
-      solution: solutionEn,
-      solutionHi: solutionHi,
-      severity: severity,
-      confidence: confidence,
-      imageUrl: `/uploads/${req.file.filename}`
-    };
-
-    res.json(finalResults);
+    res.json({ message: "Registered successfully" });
 
   } catch (err) {
-    console.error("❌ Python/AI Error:", err.message);
-    res.status(500).json({ message: "Real AI Server is not responding. Make sure Python app is running." });
+    console.log(err);
+    res.status(500).json({ message: "Server error" });
   }
 });
 
-// 🔥 Static Folder for Images
-app.use("/uploads", express.static("uploads"));
+// ================= LOGIN =================
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    let { email, password } = req.body;
 
-// 🔥 Routes (Pehle wala Auth system)
-app.use("/api/auth", authRoutes);
+    email = email.trim().toLowerCase();
+    password = password.trim();
 
-// MongoDB connection
-mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log("MongoDB connected ✅"))
-  .catch((err) => console.log("❌ MongoDB Error:", err));
+    console.log("📩 LOGIN:", email);
 
-// Server start
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Backend running on port ${PORT}`);
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      console.log("❌ USER NOT FOUND");
+      return res.status(400).json({ message: "Invalid email or password" });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+
+    console.log("📊 MATCH:", isMatch);
+
+    if (!isMatch) {
+      return res.status(400).json({ message: "Invalid email or password" });
+    }
+
+    res.json({
+      token: "session-" + user._id,
+      userName: user.name
+    });
+
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: "Login error" });
+  }
+});
+
+// ================= START SERVER =================
+app.listen(5000, () => {
+  console.log("🚀 Server running on port 5000");
 });
