@@ -6,11 +6,10 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import ControlSidebar from './components/ControlSidebar';
 
-// 🛠️ FIX 1: DashboardLayout ko App component ke BAHAR rakha hai
-// Isse component re-render optimization barkarar rahegi
+// Dashboard Layout (same, only bg removed)
 const DashboardLayout = () => {
   return (
-    <div className="flex h-screen bg-gray-900 overflow-hidden">
+    <div className="flex h-screen overflow-hidden">
       {/* Sidebar */}
       <ControlSidebar />
       
@@ -23,8 +22,6 @@ const DashboardLayout = () => {
 };
 
 export default function App() {
-  // 🛠️ FIX 2: Token ko start mein hi localStorage se read kar liya
-  // (Isse hume alag se useEffect lagane ki zarurat nahi padegi aur redirect glitch theek ho jayega)
   const [token, setToken] = useState(() => localStorage.getItem("token") || "");
 
   const isLoggedIn = () => !!token;

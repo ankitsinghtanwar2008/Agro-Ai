@@ -19,7 +19,7 @@ export default function Dashboard() {
   return (
     <div className="relative min-h-screen text-white font-sans selection:bg-green-500/30">
       
-      {/* 🎥 FIXED VIDEO BACKGROUND */}
+      {/* 🎥 VIDEO BACKGROUND */}
       <video
         autoPlay
         loop
@@ -33,19 +33,28 @@ export default function Dashboard() {
       {/* 🌑 DARK OVERLAY */}
       <div className="fixed top-0 left-0 w-full h-full bg-black/50 z-[-1] backdrop-blur-[2px]"></div>
 
-      {/* 🧭 SCROLLABLE CONTENT */}
-      <div className="relative z-10">
+      {/* 🔥 FIXED NAVBAR */}
+      <div className="fixed top-0 left-0 w-full z-50">
         <Navbar />
+      </div>
+
+      {/* 📜 SCROLLABLE CONTENT */}
+      {/* 👉 pt-16 = perfect navbar height, NO EXTRA GAP */}
+      <div className="relative z-10 pt-16">
         
-        {/* 🔹 HEADER SECTION */}
+        {/* 🔹 HEADER (❌ pt-8 removed to avoid double gap) */}
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="px-8 pt-8 flex flex-col md:flex-row justify-between items-start md:items-end gap-4"
+          className="px-8 flex flex-col md:flex-row justify-between items-start md:items-end gap-4"
         >
           <div>
-            <p className="text-green-400 text-xs uppercase tracking-[0.3em] font-bold mb-1 drop-shadow-md">Global Satellite Monitoring</p>
-            <h1 className="text-4xl font-extrabold text-white drop-shadow-lg">Welcome, {userName} 🤝</h1>
+            <p className="text-green-400 text-xs uppercase tracking-[0.3em] font-bold mb-1 drop-shadow-md">
+              Global Satellite Monitoring
+            </p>
+            <h1 className="text-4xl font-extrabold text-white drop-shadow-lg">
+              Welcome, {userName} 🤝
+            </h1>
           </div>
           <div className="bg-black/40 border border-white/20 px-4 py-2 rounded-2xl backdrop-blur-xl">
             <p className="text-green-400 text-sm font-mono flex items-center gap-2">
@@ -55,23 +64,23 @@ export default function Dashboard() {
           </div>
         </motion.div>
 
-        {/* 🔹 TOP ANALYTICS CARDS */}
+        {/* 🔹 CARDS */}
         <div className="p-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <motion.div whileHover={{ scale: 1.05 }} transition={{ type: "spring", stiffness: 400 }}>
+          <motion.div whileHover={{ scale: 1.05 }}>
             <Card title="Soil Moisture" value={`${moisture}%`} />
           </motion.div>
-          <motion.div whileHover={{ scale: 1.05 }} transition={{ type: "spring", stiffness: 400 }}>
+          <motion.div whileHover={{ scale: 1.05 }}>
             <Card title="Temperature" value="24°C" />
           </motion.div>
-          <motion.div whileHover={{ scale: 1.05 }} transition={{ type: "spring", stiffness: 400 }}>
+          <motion.div whileHover={{ scale: 1.05 }}>
             <Card title="Soil pH Level" value="6.8" />
           </motion.div>
-          <motion.div whileHover={{ scale: 1.05 }} transition={{ type: "spring", stiffness: 400 }}>
+          <motion.div whileHover={{ scale: 1.05 }}>
             <Card title="Air Humidity" value="75%" />
           </motion.div>
         </div>
 
-        {/* 🔹 MAIN CONTENT: CHART + SMART PANEL */}
+        {/* 🔹 MAIN CONTENT */}
         <div className="px-8 grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
           
           <motion.div 
@@ -99,17 +108,21 @@ export default function Dashboard() {
               <div className="text-gray-200 text-sm leading-relaxed space-y-2">
                 {moisture < 40 ? (
                   <>
-                    <p className="font-semibold text-orange-400 italic">Critical: Low Soil Moisture Detected!</p>
-                    <p>• Activate the smart drip irrigation system for at least 25 minutes.</p>
-                    <p>• Avoid nitrogen-based fertilizers until moisture stabilizes.</p>
-                    <p>• Current humidity is high, keep a check on potential fungal growth.</p>
+                    <p className="font-semibold text-orange-400 italic">
+                      Critical: Low Soil Moisture Detected!
+                    </p>
+                    <p>• Activate irrigation for 25 minutes.</p>
+                    <p>• Avoid nitrogen fertilizers.</p>
+                    <p>• Watch for fungal growth.</p>
                   </>
                 ) : (
                   <>
-                    <p className="font-semibold text-green-400 italic">Optimal: Field Conditions are Stable.</p>
-                    <p>• No additional irrigation required for the next 12 hours.</p>
-                    <p>• Perfect timing for organic mulching to preserve ground temperature.</p>
-                    <p>• Use potassium-rich boosters to enhance crop immunity against pests.</p>
+                    <p className="font-semibold text-green-400 italic">
+                      Optimal: Field Conditions are Stable.
+                    </p>
+                    <p>• No irrigation needed.</p>
+                    <p>• Good time for mulching.</p>
+                    <p>• Use potassium boosters.</p>
                   </>
                 )}
               </div>
@@ -121,11 +134,15 @@ export default function Dashboard() {
               transition={{ delay: 0.2 }}
               className="bg-black/40 border border-white/10 p-6 rounded-[2.5rem] backdrop-blur-2xl"
             >
-              <h3 className="text-lg font-semibold mb-4 text-orange-400">Weather Forecast 🌤️</h3>
+              <h3 className="text-lg font-semibold mb-4 text-orange-400">
+                Weather Forecast 🌤️
+              </h3>
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-3xl font-black">Partly Cloudy</p>
-                  <p className="text-xs text-gray-400 uppercase mt-1">Dehradun, Uttarakhand</p>
+                  <p className="text-xs text-gray-400 uppercase mt-1">
+                    Dehradun, Uttarakhand
+                  </p>
                 </div>
                 <div className="text-5xl animate-bounce">⛅</div>
               </div>
@@ -137,7 +154,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* 🤖 AI CROP DOCTOR SECTION */}
+        {/* 🤖 AI PANEL */}
         <motion.div 
           initial={{ opacity: 0, y: 50 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -146,8 +163,8 @@ export default function Dashboard() {
         >
           <AIPanel />
         </motion.div>
-      </div>
 
+      </div>
     </div>
   );
 }

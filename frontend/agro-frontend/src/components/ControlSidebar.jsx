@@ -1,174 +1,168 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 const ControlSidebar = () => {
-  // Sidebar Hide/Show State
-  const [isOpen, setIsOpen] = useState(true);
-
-  // States for toggles and sliders
+  const [isOpen, setIsOpen] = useState(false);
   const [kisanMode, setKisanMode] = useState(false);
   const [pumpState, setPumpState] = useState(false);
   const [autoIrrigation, setAutoIrrigation] = useState(false);
   const [startPump, setStartPump] = useState(30);
   const [stopPump, setStopPump] = useState(75);
 
-  // 🚪 LOGOUT FUNCTION
+  // ✅ USER NAME FETCH
+  const userName = localStorage.getItem("userName") || "User";
+
   const handleLogout = () => {
-    localStorage.removeItem("token"); // Browser se login token delete karega
-    window.location.href = "/login"; // User ko seedha login page par bhej dega
+    localStorage.removeItem("token");
+    window.location.href = "/login";
   };
 
-  // Agar Sidebar Closed hai
+  // 🔹 CLOSED BUTTON
   if (!isOpen) {
     return (
-      <div className="h-full bg-[#111612] w-16 border-r border-gray-800 flex flex-col items-center pt-6 transition-all duration-300 ease-in-out">
-        <button 
-          onClick={() => setIsOpen(true)}
-          className="text-gray-400 hover:text-white transition-colors"
-          title="Open Sidebar"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-6 h-6">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-          </svg>
-        </button>
-      </div>
+      <button
+        onClick={() => setIsOpen(true)}
+        className="fixed top-1/2 left-0 -translate-y-1/2 z-[9999] bg-black/40 backdrop-blur-xl py-4 px-2 rounded-r-2xl border border-white/20 text-gray-300 hover:text-white hover:bg-green-500/30 transition-all shadow-lg"
+      >
+        ➤
+      </button>
     );
   }
 
-  // Agar Sidebar Open hai
   return (
-    <div className="w-80 h-full bg-[#111612] text-white p-6 border-r border-gray-800 flex flex-col gap-8 overflow-y-auto font-sans relative transition-all duration-300 ease-in-out">
-      
-      {/* Collapse Arrow Button */}
-      <button 
-        onClick={() => setIsOpen(false)}
-        className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
-        title="Close Sidebar"
+    <AnimatePresence>
+      <motion.div
+        initial={{ x: -320 }}
+        animate={{ x: 0 }}
+        exit={{ x: -320 }}
+        transition={{ duration: 0.4 }}
+        className="fixed top-0 left-0 w-80 h-screen bg-black/30 backdrop-blur-2xl text-white p-6 border-r border-white/10 flex flex-col gap-8 overflow-y-auto z-[9999]"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-6 h-6">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-        </svg>
-      </button>
-
-      {/* Header & Logout */}
-      <div className="mt-4">
-        <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
-          👋 Welcome, Abhinav Gupta
-        </h2>
-        
-        <button 
-          onClick={handleLogout}
-          className="bg-blue-500 hover:bg-blue-400 text-white font-semibold py-2 px-6 rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.6)] transition-all flex items-center gap-2"
+        {/* 🔥 CLOSE BUTTON (LEFT ARROW) */}
+        <button
+          onClick={() => setIsOpen(false)}
+          className="absolute top-5 right-5 text-gray-300 hover:text-green-400 text-xl transition"
         >
-          🚪 LOGOUT
+          👈
         </button>
-      </div>
 
-      <hr className="border-gray-700" />
+        {/* 🔥 HEADER (ONLY NAME) */}
+        <div className="mt-6">
+          <h2 className="text-xl font-bold mb-4 text-green-400">
+            👤 {userName}
+          </h2>
 
-      {/* Controls Section */}
-      <div>
-        <h3 className="text-[#a4d69f] text-xl font-bold flex items-center gap-2 mb-4">
-          🎛️ Controls
-        </h3>
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input 
-            type="checkbox" 
-            className="w-5 h-5 rounded bg-gray-800 border-gray-600 focus:ring-blue-500"
-            checked={kisanMode}
-            onChange={(e) => setKisanMode(e.target.checked)}
-          />
-          <span className="font-medium">IN Kisan Mode (हिंदी)</span>
-        </label>
-      </div>
-
-      {/* Hardware Control Section */}
-      <div>
-        <h3 className="text-[#a4d69f] text-xl font-bold flex items-center gap-2 mb-2">
-          🕹️ Hardware Control
-        </h3>
-        <p className="text-gray-300 text-sm mb-4">
-          Control field equipment directly from dashboard.
-        </p>
-        
-        <div className="flex items-center gap-3 mb-6">
-          <div 
-            className={`w-11 h-6 rounded-full flex items-center p-1 cursor-pointer transition-colors ${pumpState ? 'bg-blue-500' : 'bg-gray-600'}`}
-            onClick={() => setPumpState(!pumpState)}
+          <button
+            onClick={handleLogout}
+            className="w-full py-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 hover:scale-105 transition shadow-lg"
           >
-            <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${pumpState ? 'translate-x-5' : ''}`}></div>
-          </div>
-          <span className="font-medium flex items-center gap-2">
-            💧 Main Water Pump
-          </span>
+            🚪 Logout
+          </button>
         </div>
 
-        <button className="w-full bg-blue-500 hover:bg-blue-400 text-white font-semibold py-3 px-4 rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.6)] transition-all flex justify-center items-center gap-2">
-          🔄 REFRESH DATA
-        </button>
-      </div>
+        <hr className="border-white/10" />
 
-      <hr className="border-gray-700" />
-
-      {/* Notification Center */}
-      <div>
-        <h3 className="text-[#a4d69f] text-xl font-bold flex items-center gap-2 mb-4">
-          📜 Notification Center
-        </h3>
-        <button className="w-full bg-blue-500 hover:bg-blue-400 text-white font-semibold py-3 px-4 rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.6)] transition-all flex justify-center items-center gap-2">
-          🔔 VIEW ALERT HISTORY
-        </button>
-      </div>
-
-      <hr className="border-gray-700" />
-
-      {/* Smart Auto-Mode */}
-      <div>
-        <h3 className="text-[#a4d69f] text-xl font-bold flex items-center gap-2 mb-4">
-          ⚙️ Smart Auto-Mode
-        </h3>
-        
-        <div className="flex items-center gap-3 mb-6">
-          <div 
-            className={`w-11 h-6 rounded-full flex items-center p-1 cursor-pointer transition-colors ${autoIrrigation ? 'bg-blue-500' : 'bg-gray-600'}`}
-            onClick={() => setAutoIrrigation(!autoIrrigation)}
-          >
-            <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${autoIrrigation ? 'translate-x-5' : ''}`}></div>
-          </div>
-          <span className="font-medium">Enable Auto-Irrigation</span>
-        </div>
-
-        {/* Start Pump Slider */}
-        <div className="mb-6">
-          <div className="flex justify-between text-sm mb-1">
-            <span>Start Pump at (%)</span>
-            <span className="text-red-400">{startPump}</span>
-          </div>
-          <input 
-            type="range" 
-            min="0" max="100" 
-            value={startPump}
-            onChange={(e) => setStartPump(e.target.value)}
-            className="w-full accent-red-500 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer"
-          />
-        </div>
-
-        {/* Stop Pump Slider */}
+        {/* 🎛️ CONTROLS */}
         <div>
-          <div className="flex justify-between text-sm mb-1">
-            <span>Stop Pump at (%)</span>
-            <span className="text-red-400">{stopPump}</span>
-          </div>
-          <input 
-            type="range" 
-            min="0" max="100" 
-            value={stopPump}
-            onChange={(e) => setStopPump(e.target.value)}
-            className="w-full accent-red-500 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer"
-          />
-        </div>
-      </div>
+          <h3 className="text-green-400 font-bold mb-4">🎛️ Controls</h3>
 
-    </div>
+          <div
+            onClick={() => setKisanMode(!kisanMode)}
+            className={`flex justify-between items-center p-3 rounded-xl cursor-pointer ${
+              kisanMode ? "bg-green-500/30" : "bg-white/5"
+            }`}
+          >
+            <span>Kisan Mode</span>
+            <div
+              className={`w-10 h-5 flex items-center rounded-full p-1 ${
+                kisanMode ? "bg-green-500" : "bg-gray-600"
+              }`}
+            >
+              <div
+                className={`bg-white w-4 h-4 rounded-full transform ${
+                  kisanMode ? "translate-x-5" : ""
+                } transition`}
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        {/* 💧 PUMP */}
+        <div>
+          <h3 className="text-green-400 font-bold mb-4">💧 Pump Control</h3>
+
+          <div
+            onClick={() => setPumpState(!pumpState)}
+            className={`flex justify-between items-center p-3 rounded-xl cursor-pointer ${
+              pumpState ? "bg-blue-500/30" : "bg-white/5"
+            }`}
+          >
+            <span>Pump Status</span>
+            <div
+              className={`w-10 h-5 flex items-center rounded-full p-1 ${
+                pumpState ? "bg-blue-500" : "bg-gray-600"
+              }`}
+            >
+              <div
+                className={`bg-white w-4 h-4 rounded-full transform ${
+                  pumpState ? "translate-x-5" : ""
+                } transition`}
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        {/* ⚙️ AUTO MODE */}
+        <div>
+          <h3 className="text-green-400 font-bold mb-4">⚙️ Auto Irrigation</h3>
+
+          <div
+            onClick={() => setAutoIrrigation(!autoIrrigation)}
+            className={`flex justify-between items-center p-3 rounded-xl cursor-pointer ${
+              autoIrrigation ? "bg-purple-500/30" : "bg-white/5"
+            }`}
+          >
+            <span>Auto Mode</span>
+            <div
+              className={`w-10 h-5 flex items-center rounded-full p-1 ${
+                autoIrrigation ? "bg-purple-500" : "bg-gray-600"
+              }`}
+            >
+              <div
+                className={`bg-white w-4 h-4 rounded-full transform ${
+                  autoIrrigation ? "translate-x-5" : ""
+                } transition`}
+              ></div>
+            </div>
+          </div>
+
+          {/* 🎚 SLIDERS */}
+          <div className="mt-6">
+            <p className="text-sm mb-1">Start Pump: {startPump}%</p>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={startPump}
+              onChange={(e) => setStartPump(e.target.value)}
+              className="w-full accent-green-500"
+            />
+          </div>
+
+          <div className="mt-4">
+            <p className="text-sm mb-1">Stop Pump: {stopPump}%</p>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={stopPump}
+              onChange={(e) => setStopPump(e.target.value)}
+              className="w-full accent-red-500"
+            />
+          </div>
+        </div>
+      </motion.div>
+    </AnimatePresence>
   );
 };
 
