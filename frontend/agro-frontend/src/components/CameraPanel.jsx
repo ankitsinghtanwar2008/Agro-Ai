@@ -10,20 +10,20 @@ export default function CameraPanel() {
   const [flash, setFlash] = useState(false);
   const [clickAnim, setClickAnim] = useState(false);
 
-  // 🔥 NEW (multi camera support)
   const [devices, setDevices] = useState([]);
   const [selectedDevice, setSelectedDevice] = useState("");
 
-  // 🔊 Sound
   const shutterSound = new Audio(
     "https://www.soundjay.com/mechanical/camera-shutter-click-01.mp3"
   );
 
-  // 🔥 GET ALL CAMERAS
+  // ✅ Get cameras WITHOUT starting stream
   const getCameras = async () => {
     try {
       const allDevices = await navigator.mediaDevices.enumerateDevices();
       const videoDevices = allDevices.filter(d => d.kind === "videoinput");
+
+      console.log("Detected Cameras:", videoDevices);
 
       setDevices(videoDevices);
 
@@ -36,11 +36,12 @@ export default function CameraPanel() {
     }
   };
 
-  // 🔥 START CAMERA (WITH SELECTED DEVICE)
+  // ✅ Start camera ONLY on button click
   const startCamera = async () => {
     try {
       if (stream) {
-        stream.getTracks().forEach(track => track.stop());
+        alert("Camera already running!");
+        return;
       }
 
       const mediaStream = await navigator.mediaDevices.getUserMedia({
@@ -58,12 +59,20 @@ export default function CameraPanel() {
     }
   };
 
+  // ✅ Stop camera
   const stopCamera = () => {
     stream?.getTracks().forEach(track => track.stop());
+    setStream(null);
   };
 
+  // 📸 Capture image
   const captureImage = async () => {
     try {
+      if (!stream) {
+        alert("Start camera first!");
+        return;
+      }
+
       setClickAnim(true);
 
       const canvas = canvasRef.current;
@@ -75,11 +84,9 @@ export default function CameraPanel() {
       const ctx = canvas.getContext("2d");
       ctx.drawImage(video, 0, 0);
 
-      // 📸 FLASH
       setFlash(true);
       setTimeout(() => setFlash(false), 150);
 
-      // 🔊 SOUND
       shutterSound.play();
 
       canvas.toBlob(async (blob) => {
@@ -99,6 +106,7 @@ export default function CameraPanel() {
     }
   };
 
+  // 📂 Load images
   const fetchImages = async () => {
     try {
       const res = await axios.get("http://localhost:5000/api/camera/images");
@@ -108,34 +116,39 @@ export default function CameraPanel() {
     }
   };
 
+  // ✅ ONLY fetch camera list (NO auto start)
   useEffect(() => {
     fetchImages();
-    getCameras(); // 🔥 load camera list
+    getCameras();
   }, []);
 
   return (
     <div className="grid grid-cols-2 gap-6 relative">
 
-      {/* ⚡ FLASH */}
+      {/* FLASH */}
       {flash && (
         <div className="absolute inset-0 bg-white opacity-80 z-50 animate-pulse"></div>
       )}
 
-      {/* LEFT */}
+      {/* LEFT PANEL */}
       <div className="bg-black/40 p-6 rounded-2xl">
         <h2 className="text-green-400 mb-4">Camera Control 📸</h2>
 
-        {/* 🔥 CAMERA SELECT DROPDOWN */}
+        {/* CAMERA SELECT */}
         <select
           value={selectedDevice}
           onChange={(e) => setSelectedDevice(e.target.value)}
           className="mb-3 w-full p-2 rounded bg-black text-white border"
         >
-          {devices.map((device, i) => (
-            <option key={i} value={device.deviceId}>
-              {device.label || `Camera ${i + 1}`}
-            </option>
-          ))}
+          {devices.length === 0 ? (
+            <option>No Camera Found</option>
+          ) : (
+            devices.map((device, i) => (
+              <option key={i} value={device.deviceId}>
+                {device.label || `Camera ${i + 1}`}
+              </option>
+            ))
+          )}
         </select>
 
         <button
@@ -161,9 +174,9 @@ export default function CameraPanel() {
         </button>
       </div>
 
-      {/* RIGHT */}
+      {/* RIGHT PANEL */}
       <div className="bg-black/40 p-6 rounded-2xl">
-        <video ref={videoRef} autoPlay className="rounded-xl w-full" />
+        <video ref={videoRef} autoPlay playsInline className="rounded-xl w-full" />
         <canvas ref={canvasRef} className="hidden" />
       </div>
 

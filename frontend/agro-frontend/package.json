@@ -10,16 +10,23 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@google/generative-ai": "^0.24.1",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
+    "axios": "^1.15.0",
     "chart.js": "^4.5.1",
     "drei": "^2.2.21",
     "firebase": "^10.14.1",
     "framer-motion": "^12.38.0",
+    "leaflet": "^1.9.4",
     "react": "^19.2.4",
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.2.4",
+    "react-gauge-chart": "^0.5.1",
+    "react-is": "^19.2.5",
+    "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.14.0",
+    "recharts": "^3.8.1",
     "three": "^0.183.2"
   },
   "devDependencies": {
