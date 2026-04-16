@@ -9,24 +9,38 @@ export default function AIPanel() {
   const [result, setResult] = useState(null);
   const [lang, setLang] = useState("en-IN");
 
-  // 🔥 CAMERA IMAGES
   const [cameraImages, setCameraImages] = useState([]);
-
-  // 🔥 GALLERY TOGGLE
   const [showGallery, setShowGallery] = useState(false);
 
-  // 🔥 BASE URL (IMPORTANT)
   const BASE_URL = "http://localhost:5000";
 
+  // 🔊 BETTER AI VOICE
   const speak = (textEn, textHi) => {
+
     const synth = window.speechSynthesis;
+
     const textToSpeak = lang === "hi-IN" ? textHi : textEn;
+
     const utterance = new SpeechSynthesisUtterance(textToSpeak);
+
+    const voices = synth.getVoices();
+
+    const voice = voices.find(v =>
+      lang === "hi-IN"
+        ? v.lang.includes("hi")
+        : v.lang.includes("en")
+    );
+
+    if (voice) utterance.voice = voice;
+
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+
     synth.cancel();
     synth.speak(utterance);
   };
 
-  // 📁 FILE SELECT
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -36,11 +50,9 @@ export default function AIPanel() {
     }
   };
 
-  // 📸 FETCH CAMERA IMAGES (FIXED)
   const fetchCameraImages = async () => {
     try {
       const res = await axios.get(`${BASE_URL}/api/camera/images`);
-      console.log("📸 Images:", res.data);
 
       if (Array.isArray(res.data)) {
         setCameraImages(res.data);
@@ -54,7 +66,6 @@ export default function AIPanel() {
     }
   };
 
-  // 📸 SELECT IMAGE
   const selectFromCamera = (img) => {
     setPreview(`${BASE_URL}/cameraUploads/${img}`);
     setImage(null);
@@ -62,12 +73,14 @@ export default function AIPanel() {
     setShowGallery(false);
   };
 
-  // 🚀 AI UPLOAD
   const handleUpload = async () => {
+
     if (!preview) return alert("Please select image first!");
+
     setLoading(true);
 
     try {
+
       const formData = new FormData();
 
       if (image) {
@@ -77,7 +90,9 @@ export default function AIPanel() {
       }
 
       const res = await axios.post(`${BASE_URL}/api/ai/detect`, formData);
+
       const data = res.data;
+
       setResult(data);
 
       speak(
@@ -86,19 +101,23 @@ export default function AIPanel() {
       );
 
     } catch (err) {
+
       console.error(err);
       alert("AI Service Offline.");
+
     } finally {
+
       setLoading(false);
+
     }
   };
 
-  // 🔁 LOAD IMAGES ON START
   useEffect(() => {
     fetchCameraImages();
   }, []);
 
   return (
+
     <motion.div
       initial={{ opacity: 0, y: 40 }}
       animate={{ opacity: 1, y: 0 }}
@@ -107,11 +126,13 @@ export default function AIPanel() {
 
       {/* HEADER */}
       <div className="flex justify-between items-center mb-10">
+
         <h2 className="text-3xl font-black text-green-400 uppercase">
           AI Crop Doctor 🌱
         </h2>
 
         <div className="flex bg-black/50 p-1 rounded-full border border-white/10">
+
           <button
             onClick={() => setLang("en-IN")}
             className={`px-5 py-1 rounded-full text-xs font-bold ${
@@ -120,6 +141,7 @@ export default function AIPanel() {
           >
             EN
           </button>
+
           <button
             onClick={() => setLang("hi-IN")}
             className={`px-5 py-1 rounded-full text-xs font-bold ${
@@ -128,6 +150,7 @@ export default function AIPanel() {
           >
             हिंदी
           </button>
+
         </div>
       </div>
 
@@ -136,7 +159,6 @@ export default function AIPanel() {
         {/* LEFT SIDE */}
         <div className="flex flex-col items-center w-full">
 
-          {/* PREVIEW */}
           <div className="w-full h-72 rounded-3xl border-2 border-dashed border-green-500/30 bg-black/40 flex items-center justify-center overflow-hidden">
             {preview ? (
               <img src={preview} className="w-full h-full object-cover" />
@@ -148,7 +170,6 @@ export default function AIPanel() {
             )}
           </div>
 
-          {/* FILE BUTTON */}
           <label className="mt-6 px-6 py-3 bg-black/50 border border-green-500/30 rounded-xl text-sm text-green-400 cursor-pointer">
             📁 Choose File
             <input
@@ -159,7 +180,6 @@ export default function AIPanel() {
             />
           </label>
 
-          {/* SELECT FROM AGRO */}
           <button
             onClick={() => {
               fetchCameraImages();
@@ -170,9 +190,9 @@ export default function AIPanel() {
             📸 Select from Agro
           </button>
 
-          {/* GALLERY */}
           {showGallery && (
             <div className="w-full mt-4 bg-black/40 p-3 rounded-xl border border-green-500/20">
+
               <p className="text-xs text-gray-400 mb-2">
                 Recent Captured Images 👇
               </p>
@@ -181,6 +201,7 @@ export default function AIPanel() {
                 <p className="text-red-400 text-xs">No images found ❌</p>
               ) : (
                 <div className="grid grid-cols-3 gap-2 max-h-40 overflow-y-auto">
+
                   {cameraImages.map((img, i) => (
                     <img
                       key={i}
@@ -189,12 +210,13 @@ export default function AIPanel() {
                       className="cursor-pointer rounded-lg border border-transparent hover:border-green-400 hover:scale-105 transition"
                     />
                   ))}
+
                 </div>
               )}
+
             </div>
           )}
 
-          {/* RUN BUTTON */}
           <button
             onClick={handleUpload}
             disabled={loading}
@@ -202,24 +224,52 @@ export default function AIPanel() {
           >
             {loading ? "🔄 ANALYZING..." : "🚀 RUN AI ANALYSIS"}
           </button>
+
         </div>
 
         {/* RIGHT SIDE */}
         <div className="min-h-[320px]">
+
           {result ? (
+
             <div className="bg-black/40 p-8 rounded-3xl">
-              <h3 className="text-xl font-bold mb-2">
+
+              <h3 className="text-xl font-bold mb-4 text-green-400">
                 {lang === "hi-IN" ? result.diseaseHi : result.disease}
               </h3>
-              <p className="text-gray-300">
-                {lang === "hi-IN" ? result.solutionHi : result.solution}
-              </p>
+
+              {/* SOLUTION IN STEPS */}
+              <div className="text-gray-300 space-y-2">
+
+                {(lang === "hi-IN" ? result.solutionHi : result.solution)
+                  .split(/\d+\./)
+                  .filter(Boolean)
+                  .map((step, i) => (
+
+                    <div key={i} className="flex gap-2">
+
+                      <span className="text-green-400 font-bold">
+                        {i + 1}.
+                      </span>
+
+                      <span>{step.trim()}</span>
+
+                    </div>
+
+                  ))}
+
+              </div>
+
             </div>
+
           ) : (
+
             <div className="text-gray-500 text-sm text-center mt-10">
               Upload image to start AI 🌱
             </div>
+
           )}
+
         </div>
       </div>
     </motion.div>
