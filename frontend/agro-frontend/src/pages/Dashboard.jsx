@@ -14,155 +14,145 @@ export default function Dashboard() {
 
 const userName = localStorage.getItem("userName") || "Farmer";
 
+// ================= SENSOR =================
 const [sensorData, setSensorData] = useState({
-soilMoisture: 0,
-temperature: 0,
-humidity: 0,
-lightLevel: 0
+  soilMoisture: 0,
+  temperature: 0,
+  humidity: 0,
+  lightLevel: 0
 });
+
+// 🔥 NEW: HISTORY FOR GRAPH
+const [history, setHistory] = useState([]);
 
 const [weather, setWeather] = useState(null);
 const [rainChance, setRainChance] = useState(0);
 const [windSpeed, setWindSpeed] = useState(8);
 
+// ================= FETCH SENSOR =================
 const fetchSensorData = async () => {
-try {
-const res = await axios.get("http://localhost:5000/api/sensors/latest");
-if (res?.data) {
-setSensorData(res.data);
-}
-} catch (err) {
-console.log("Sensor error:", err);
-}
+  try {
+    const res = await axios.get("http://localhost:5000/api/sensors/latest");
+
+    if (res?.data) {
+      setSensorData(res.data);
+
+      // 🔥 LIVE GRAPH DATA STORE
+      setHistory(prev => [
+        ...prev.slice(-9),
+        {
+          soil: res.data.soilMoisture,
+          temp: res.data.temperature,
+          hum: res.data.humidity,
+          light: res.data.lightLevel
+        }
+      ]);
+    }
+
+  } catch (err) {
+    console.log("Sensor error:", err);
+  }
 };
 
+// ================= WEATHER =================
 const fetchWeather = async (lat, lon) => {
-try {
-const res = await axios.get(
-`http://localhost:5000/api/weather/gps?lat=${lat}&lon=${lon}`
-);
+  try {
+    const res = await axios.get(
+      `http://localhost:5000/api/weather/gps?lat=${lat}&lon=${lon}`
+    );
 
-if (res?.data) {
-setWeather(res.data);
-}
-} catch (err) {
-console.log("Weather error:", err);
-}
+    if (res?.data) {
+      setWeather(res.data);
+    }
+  } catch (err) {
+    console.log("Weather error:", err);
+  }
 };
 
 const fetchRain = async (lat, lon) => {
-try {
-const res = await axios.get(
-`http://localhost:5000/api/weather/rain?lat=${lat}&lon=${lon}`
-);
+  try {
+    const res = await axios.get(
+      `http://localhost:5000/api/weather/rain?lat=${lat}&lon=${lon}`
+    );
 
-if (res?.data?.length > 0) {
-setRainChance(Math.round(res.data[0].probability * 100));
-}
-} catch (err) {
-console.log("Rain error:", err);
-}
+    if (res?.data?.length > 0) {
+      setRainChance(Math.round(res.data[0].probability * 100));
+    }
+  } catch (err) {
+    console.log("Rain error:", err);
+  }
 };
 
 const getLocation = () => {
+  if (!navigator.geolocation) return;
 
-if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
 
-navigator.geolocation.getCurrentPosition(
-(pos) => {
-
-const lat = pos.coords.latitude;
-const lon = pos.coords.longitude;
-
-fetchWeather(lat, lon);
-fetchRain(lat, lon);
-
-},
-(err) => {
-console.log("GPS error:", err);
-}
-);
-
+      fetchWeather(lat, lon);
+      fetchRain(lat, lon);
+    },
+    (err) => {
+      console.log("GPS error:", err);
+    }
+  );
 };
 
+// ================= 🔥 SMART CONTROL (UPDATED LOGIC) =================
 const [pumpDecision, setPumpDecision] = useState("OFF");
 
-const checkIrrigationAI = async () => {
-
-try {
-
-const res = await axios.get(
-`http://localhost:5000/api/ai/irrigation?moisture=${sensorData.soilMoisture}&rain=${rainChance}`
-);
-
-if (res?.data?.pump) {
-setPumpDecision(res.data.pump);
-}
-
-} catch (err) {
-
-console.log("AI irrigation error:", err);
-
-}
-
-};
-
 useEffect(() => {
+  const moisture = sensorData.soilMoisture;
 
-fetchSensorData();
-getLocation();
+  // ✅ IoT LOGIC MATCH
+  if (moisture < 40) {
+    setPumpDecision("ON");
+  } 
+  else if (moisture > 60) {
+    setPumpDecision("OFF");
+  }
+  // between 40–60 → previous state maintain
 
-const interval = setInterval(fetchSensorData, 5000);
+}, [sensorData]);
 
-return () => clearInterval(interval);
+// ================= INIT =================
+useEffect(() => {
+  fetchSensorData();
+  getLocation();
 
+  const interval = setInterval(fetchSensorData, 5000);
+  return () => clearInterval(interval);
 }, []);
 
+// ================= WIND =================
 useEffect(() => {
+  const windInterval = setInterval(() => {
+    const randomSpeed = Math.floor(Math.random() * (15 - 6 + 1)) + 6;
+    setWindSpeed(randomSpeed);
+  }, 3000);
 
-checkIrrigationAI();
-
-}, [sensorData, rainChance]);
-
-useEffect(() => {
-
-const windInterval = setInterval(() => {
-
-const randomSpeed = Math.floor(Math.random() * (15 - 6 + 1)) + 6;
-
-setWindSpeed(randomSpeed);
-
-}, 3000);
-
-return () => clearInterval(windInterval);
-
+  return () => clearInterval(windInterval);
 }, []);
 
-const isMoistureLow = sensorData.soilMoisture < 30;
+// 🔥 UPDATED CONDITION
+const isMoistureLow = sensorData.soilMoisture < 40;
 
 const scrollToSection = (id) => {
-
-if (id === "top") {
-window.scrollTo({ top: 0, behavior: "smooth" });
-} else {
-const section = document.getElementById(id);
-if (section) section.scrollIntoView({ behavior: "smooth" });
-}
-
+  if (id === "top") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    const section = document.getElementById(id);
+    if (section) section.scrollIntoView({ behavior: "smooth" });
+  }
 };
 
 return (
 
 <div className="relative min-h-screen text-white font-sans">
 
-<video
-autoPlay
-loop
-muted
-className="fixed top-0 left-0 w-full h-full object-cover -z-10"
-
->
-
+<video autoPlay loop muted className="fixed top-0 left-0 w-full h-full object-cover -z-10">
 <source src="/earth.mp4" type="video/mp4" />
 </video>
 
@@ -178,11 +168,9 @@ className="fixed top-0 left-0 w-full h-full object-cover -z-10"
 initial={{ opacity: 0, y: -20 }}
 animate={{ opacity: 1, y: 0 }}
 className="px-8 flex justify-between items-center"
-
 >
 
 <div>
-
 <p className="text-green-400 text-xs uppercase tracking-[0.3em]">
 Global Satellite Monitoring
 </p>
@@ -190,7 +178,6 @@ Global Satellite Monitoring
 <h1 className="text-4xl font-extrabold">
 Welcome, {userName} 🤝
 </h1>
-
 </div>
 
 </motion.div>
@@ -212,7 +199,8 @@ Welcome, {userName} 🤝
 Soil Analytics
 </h2>
 
-<ChartComponent />
+{/* 🔥 LIVE GRAPH */}
+<ChartComponent data={history} />
 
 </div>
 
@@ -280,7 +268,6 @@ initial={{ opacity: 0, scale: 0.9 }}
 animate={{ opacity: 1, scale: 1 }}
 className="bg-red-500/10 border border-red-500/40 backdrop-blur-md
 p-4 rounded-xl text-red-400 text-center font-semibold shadow-lg"
-
 >
 
 ⚠ Low moisture detected! Pump activated automatically.
@@ -300,7 +287,6 @@ p-4 rounded-xl text-red-400 text-center font-semibold shadow-lg"
 </div>
 
 <div id="camera" className="px-8 mb-12">
-
 <div className="bg-black/40 p-6 rounded-3xl">
 
 <h2 className="text-xl font-bold text-green-400 mb-6">
@@ -310,13 +296,10 @@ Live Camera Monitoring
 <CameraPanel />
 
 </div>
-
 </div>
 
 <div id="ai" className="px-8 pb-16">
-
 <AIPanel />
-
 </div>
 
 </div>
