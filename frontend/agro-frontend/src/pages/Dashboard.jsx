@@ -14,7 +14,6 @@ export default function Dashboard() {
 
 const userName = localStorage.getItem("userName") || "Farmer";
 
-// ================= SENSOR =================
 const [sensorData, setSensorData] = useState({
   soilMoisture: 0,
   temperature: 0,
@@ -22,22 +21,26 @@ const [sensorData, setSensorData] = useState({
   lightLevel: 0
 });
 
-// 🔥 NEW: HISTORY FOR GRAPH
 const [history, setHistory] = useState([]);
 
 const [weather, setWeather] = useState(null);
 const [rainChance, setRainChance] = useState(0);
 const [windSpeed, setWindSpeed] = useState(8);
 
-// ================= FETCH SENSOR =================
+const BASE_URL = "http://localhost:5000";
+
+/* ================= SENSOR ================= */
+
 const fetchSensorData = async () => {
+
   try {
-    const res = await axios.get("http://localhost:5000/api/sensors/latest");
+
+    const res = await axios.get(`${BASE_URL}/api/sensors/latest`);
 
     if (res?.data) {
+
       setSensorData(res.data);
 
-      // 🔥 LIVE GRAPH DATA STORE
       setHistory(prev => [
         ...prev.slice(-9),
         {
@@ -47,105 +50,145 @@ const fetchSensorData = async () => {
           light: res.data.lightLevel
         }
       ]);
+
     }
 
   } catch (err) {
-    console.log("Sensor error:", err);
+
+    console.log("Sensor API offline");
+
   }
+
 };
 
-// ================= WEATHER =================
+/* ================= WEATHER ================= */
+
 const fetchWeather = async (lat, lon) => {
+
   try {
+
     const res = await axios.get(
-      `http://localhost:5000/api/weather/gps?lat=${lat}&lon=${lon}`
+      `${BASE_URL}/api/weather/gps?lat=${lat}&lon=${lon}`
     );
 
-    if (res?.data) {
-      setWeather(res.data);
-    }
-  } catch (err) {
-    console.log("Weather error:", err);
+    if (res?.data) setWeather(res.data);
+
+  } catch {
+
+    console.log("Weather API offline");
+
   }
+
 };
 
 const fetchRain = async (lat, lon) => {
+
   try {
+
     const res = await axios.get(
-      `http://localhost:5000/api/weather/rain?lat=${lat}&lon=${lon}`
+      `${BASE_URL}/api/weather/rain?lat=${lat}&lon=${lon}`
     );
 
     if (res?.data?.length > 0) {
+
       setRainChance(Math.round(res.data[0].probability * 100));
+
     }
-  } catch (err) {
-    console.log("Rain error:", err);
+
+  } catch {
+
+    console.log("Rain API offline");
+
   }
+
 };
 
 const getLocation = () => {
+
   if (!navigator.geolocation) return;
 
   navigator.geolocation.getCurrentPosition(
+
     (pos) => {
+
       const lat = pos.coords.latitude;
       const lon = pos.coords.longitude;
 
       fetchWeather(lat, lon);
       fetchRain(lat, lon);
+
     },
-    (err) => {
-      console.log("GPS error:", err);
-    }
+
+    () => console.log("GPS permission denied")
+
   );
+
 };
 
-// ================= 🔥 SMART CONTROL (UPDATED LOGIC) =================
+/* ================= SMART CONTROL ================= */
+
 const [pumpDecision, setPumpDecision] = useState("OFF");
 
 useEffect(() => {
+
   const moisture = sensorData.soilMoisture;
 
-  // ✅ IoT LOGIC MATCH
   if (moisture < 40) {
+
     setPumpDecision("ON");
-  } 
-  else if (moisture > 60) {
+
+  } else if (moisture > 60) {
+
     setPumpDecision("OFF");
+
   }
-  // between 40–60 → previous state maintain
 
 }, [sensorData]);
 
-// ================= INIT =================
+/* ================= INIT ================= */
+
 useEffect(() => {
+
   fetchSensorData();
   getLocation();
 
   const interval = setInterval(fetchSensorData, 5000);
+
   return () => clearInterval(interval);
+
 }, []);
 
-// ================= WIND =================
+/* ================= WIND ================= */
+
 useEffect(() => {
+
   const windInterval = setInterval(() => {
-    const randomSpeed = Math.floor(Math.random() * (15 - 6 + 1)) + 6;
+
+    const randomSpeed = Math.floor(Math.random() * 10) + 6;
+
     setWindSpeed(randomSpeed);
+
   }, 3000);
 
   return () => clearInterval(windInterval);
+
 }, []);
 
-// 🔥 UPDATED CONDITION
 const isMoistureLow = sensorData.soilMoisture < 40;
 
 const scrollToSection = (id) => {
+
   if (id === "top") {
+
     window.scrollTo({ top: 0, behavior: "smooth" });
+
   } else {
+
     const section = document.getElementById(id);
     if (section) section.scrollIntoView({ behavior: "smooth" });
+
   }
+
 };
 
 return (
@@ -171,6 +214,7 @@ className="px-8 flex justify-between items-center"
 >
 
 <div>
+
 <p className="text-green-400 text-xs uppercase tracking-[0.3em]">
 Global Satellite Monitoring
 </p>
@@ -178,6 +222,7 @@ Global Satellite Monitoring
 <h1 className="text-4xl font-extrabold">
 Welcome, {userName} 🤝
 </h1>
+
 </div>
 
 </motion.div>
@@ -199,7 +244,6 @@ Welcome, {userName} 🤝
 Soil Analytics
 </h2>
 
-{/* 🔥 LIVE GRAPH */}
 <ChartComponent data={history} />
 
 </div>
@@ -214,8 +258,7 @@ Smart Controls ⚡
 
 <div className="flex flex-col gap-5">
 
-<motion.div whileHover={{ scale: 1.03 }}
-className="flex justify-between items-center bg-black/40 backdrop-blur-md p-4 rounded-xl border border-white/10">
+<div className="flex justify-between items-center bg-black/40 p-4 rounded-xl border border-white/10">
 
 <span className="text-gray-300 font-medium">
 Irrigation Pump
@@ -230,10 +273,9 @@ ${pumpDecision === "ON"
 
 </div>
 
-</motion.div>
+</div>
 
-<motion.div whileHover={{ scale: 1.03 }}
-className="flex justify-between items-center bg-black/40 backdrop-blur-md p-4 rounded-xl border border-white/10">
+<div className="flex justify-between items-center bg-black/40 p-4 rounded-xl border border-white/10">
 
 <span className="text-gray-300 font-medium">
 Light Level
@@ -243,10 +285,9 @@ Light Level
 {sensorData.lightLevel}%
 </span>
 
-</motion.div>
+</div>
 
-<motion.div whileHover={{ scale: 1.03 }}
-className="flex justify-between items-center bg-black/40 backdrop-blur-md p-4 rounded-xl border border-white/10">
+<div className="flex justify-between items-center bg-black/40 p-4 rounded-xl border border-white/10">
 
 <span className="text-gray-300 font-medium">
 Soil Status
@@ -259,20 +300,15 @@ ${isMoistureLow ? "text-red-400" : "text-green-400"}`}>
 
 </span>
 
-</motion.div>
+</div>
 
 {isMoistureLow && (
 
-<motion.div
-initial={{ opacity: 0, scale: 0.9 }}
-animate={{ opacity: 1, scale: 1 }}
-className="bg-red-500/10 border border-red-500/40 backdrop-blur-md
-p-4 rounded-xl text-red-400 text-center font-semibold shadow-lg"
->
+<div className="bg-red-500/10 border border-red-500/40 p-4 rounded-xl text-red-400 text-center font-semibold">
 
 ⚠ Low moisture detected! Pump activated automatically.
 
-</motion.div>
+</div>
 
 )}
 
@@ -287,6 +323,7 @@ p-4 rounded-xl text-red-400 text-center font-semibold shadow-lg"
 </div>
 
 <div id="camera" className="px-8 mb-12">
+
 <div className="bg-black/40 p-6 rounded-3xl">
 
 <h2 className="text-xl font-bold text-green-400 mb-6">
@@ -296,6 +333,7 @@ Live Camera Monitoring
 <CameraPanel />
 
 </div>
+
 </div>
 
 <div id="ai" className="px-8 pb-16">

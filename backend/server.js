@@ -17,19 +17,23 @@ dotenv.config();
 
 const app = express();
 
-// Debug
+// ================= DEBUG =================
+
 console.log("🔥 SERVER STARTED");
 console.log("🔑 GEMINI KEY:", process.env.GEMINI_API_KEY);
 
-// Middleware
+// ================= MIDDLEWARE =================
+
 app.use(cors());
 app.use(express.json());
 
-// __dirname fix
+// ================= PATH FIX =================
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Temp folder
+// ================= TEMP FOLDER =================
+
 const tempDir = path.join(__dirname, "temp");
 
 if (!fs.existsSync(tempDir)) {
@@ -37,7 +41,8 @@ if (!fs.existsSync(tempDir)) {
   console.log("📁 temp folder created");
 }
 
-// MongoDB
+// ================= MONGODB =================
+
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log("✅ MongoDB Connected"))
   .catch(err => console.log("❌ Mongo Error:", err));
@@ -52,8 +57,9 @@ const UserSchema = new mongoose.Schema({
 
 const User = mongoose.model("User", UserSchema);
 
-// ================= AUTH =================
+// ================= AUTH ROUTES =================
 
+// Register
 app.post("/api/auth/register", async (req, res) => {
   try {
 
@@ -81,11 +87,14 @@ app.post("/api/auth/register", async (req, res) => {
     res.json({ message: "Registered successfully" });
 
   } catch (err) {
+
     console.log("REGISTER ERROR:", err);
     res.status(500).json({ message: "Server error" });
+
   }
 });
 
+// Login
 app.post("/api/auth/login", async (req, res) => {
   try {
 
@@ -112,17 +121,20 @@ app.post("/api/auth/login", async (req, res) => {
     });
 
   } catch (err) {
+
     console.log("LOGIN ERROR:", err);
     res.status(500).json({ message: "Login error" });
+
   }
 });
 
-// ================= CAMERA =================
+// ================= CAMERA UPLOAD =================
 
 const cameraDir = path.join(__dirname, "cameraUploads");
 
 if (!fs.existsSync(cameraDir)) {
   fs.mkdirSync(cameraDir, { recursive: true });
+  console.log("📁 cameraUploads folder created");
 }
 
 const storage = multer.diskStorage({
@@ -145,13 +157,38 @@ app.post("/api/camera/upload", upload.single("image"), (req, res) => {
 
 });
 
+// ⭐ MISSING ROUTE FIX
+app.get("/api/camera/images", (req, res) => {
+
+  try {
+
+    const files = fs.readdirSync(cameraDir);
+
+    const images = files.filter(file =>
+      file.endsWith(".png") ||
+      file.endsWith(".jpg") ||
+      file.endsWith(".jpeg")
+    );
+
+    res.json(images);
+
+  } catch (err) {
+
+    console.log("IMAGE READ ERROR:", err);
+    res.status(500).json([]);
+
+  }
+
+});
+
+// serve images
 app.use("/cameraUploads", express.static(cameraDir));
 
-// ================= SENSOR =================
+// ================= SENSOR ROUTES =================
 
 app.use("/api/sensors", sensorRoutes);
 
-// ================= WEATHER =================
+// ================= WEATHER ROUTES =================
 
 app.use("/api/weather", weatherRoutes);
 
@@ -174,6 +211,8 @@ app.get("/api/ai/irrigation", (req, res) => {
 
 // ================= AI ROUTES =================
 
+console.log("🤖 Loading AI routes...");
+
 app.use("/api/ai", aiRoutes);
 
 // ================= GEMINI TEST =================
@@ -183,14 +222,17 @@ app.get("/test-gemini", async (req, res) => {
   try {
 
     const response = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.GEMINI_API_KEY}`,
       {
         contents: [
           {
-            parts: [{ text: "Hello AI" }]
+            parts: [
+              { text: "Hello AI" }
+            ]
           }
         ]
-      }
+      },
+      { timeout: 20000 }
     );
 
     res.json(response.data);
@@ -203,17 +245,18 @@ app.get("/test-gemini", async (req, res) => {
       error: "Gemini failed",
       details: err.response?.data || err.message
     });
+
   }
 
 });
 
-// ROOT
+// ================= ROOT =================
 
 app.get("/", (req, res) => {
   res.send("🚀 Agro AI Backend Running...");
 });
 
-// START SERVER
+// ================= START SERVER =================
 
 const PORT = 5000;
 

@@ -2,6 +2,7 @@ import { useRef, useState, useEffect } from "react";
 import axios from "axios";
 
 export default function CameraPanel() {
+
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
 
@@ -13,17 +14,18 @@ export default function CameraPanel() {
   const [devices, setDevices] = useState([]);
   const [selectedDevice, setSelectedDevice] = useState("");
 
+  const [error, setError] = useState(false);
+
   const shutterSound = new Audio(
     "https://www.soundjay.com/mechanical/camera-shutter-click-01.mp3"
   );
 
-  // ✅ Get cameras WITHOUT starting stream
+  // ================= GET CAMERAS =================
   const getCameras = async () => {
     try {
+
       const allDevices = await navigator.mediaDevices.enumerateDevices();
       const videoDevices = allDevices.filter(d => d.kind === "videoinput");
-
-      console.log("Detected Cameras:", videoDevices);
 
       setDevices(videoDevices);
 
@@ -36,11 +38,13 @@ export default function CameraPanel() {
     }
   };
 
-  // ✅ Start camera ONLY on button click
+  // ================= START CAMERA =================
   const startCamera = async () => {
+
     try {
+
       if (stream) {
-        alert("Camera already running!");
+        console.log("Camera already running");
         return;
       }
 
@@ -54,20 +58,27 @@ export default function CameraPanel() {
       setStream(mediaStream);
 
     } catch (err) {
+
       console.error("Camera start error:", err);
       alert("Camera start failed!");
+
     }
+
   };
 
-  // ✅ Stop camera
+  // ================= STOP CAMERA =================
   const stopCamera = () => {
+
     stream?.getTracks().forEach(track => track.stop());
     setStream(null);
+
   };
 
-  // 📸 Capture image
+  // ================= CAPTURE IMAGE =================
   const captureImage = async () => {
+
     try {
+
       if (!stream) {
         alert("Start camera first!");
         return;
@@ -90,56 +101,79 @@ export default function CameraPanel() {
       shutterSound.play();
 
       canvas.toBlob(async (blob) => {
+
         const formData = new FormData();
         formData.append("image", blob, "capture.png");
 
         await axios.post("http://localhost:5000/api/camera/upload", formData);
 
         fetchImages();
+
       });
 
       setTimeout(() => setClickAnim(false), 150);
 
     } catch (err) {
+
       console.error("Capture Error:", err);
       alert("Capture failed!");
+
     }
+
   };
 
-  // 📂 Load images
+  // ================= LOAD IMAGES =================
   const fetchImages = async () => {
+
     try {
+
       const res = await axios.get("http://localhost:5000/api/camera/images");
-      setImages(res.data);
+
+      if (Array.isArray(res.data)) {
+        setImages(res.data);
+        setError(false);
+      } else {
+        setImages([]);
+        setError(true);
+      }
+
     } catch (err) {
+
       console.error("Fetch image error:", err);
+      setError(true);
+
     }
+
   };
 
-  // ✅ ONLY fetch camera list (NO auto start)
+  // ================= INIT =================
   useEffect(() => {
+
     fetchImages();
     getCameras();
+
   }, []);
 
   return (
+
     <div className="grid grid-cols-2 gap-6 relative">
 
-      {/* FLASH */}
+      {/* FLASH EFFECT */}
       {flash && (
         <div className="absolute inset-0 bg-white opacity-80 z-50 animate-pulse"></div>
       )}
 
       {/* LEFT PANEL */}
       <div className="bg-black/40 p-6 rounded-2xl">
+
         <h2 className="text-green-400 mb-4">Camera Control 📸</h2>
 
-        {/* CAMERA SELECT */}
         <select
           value={selectedDevice}
           onChange={(e) => setSelectedDevice(e.target.value)}
           className="mb-3 w-full p-2 rounded bg-black text-white border"
         >
+
           {devices.length === 0 ? (
             <option>No Camera Found</option>
           ) : (
@@ -149,6 +183,7 @@ export default function CameraPanel() {
               </option>
             ))
           )}
+
         </select>
 
         <button
@@ -172,28 +207,59 @@ export default function CameraPanel() {
         >
           Stop
         </button>
+
       </div>
 
       {/* RIGHT PANEL */}
       <div className="bg-black/40 p-6 rounded-2xl">
-        <video ref={videoRef} autoPlay playsInline className="rounded-xl w-full" />
+
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          className="rounded-xl w-full"
+        />
+
         <canvas ref={canvasRef} className="hidden" />
+
       </div>
 
       {/* GALLERY */}
       <div className="col-span-2 mt-4">
+
         <h2 className="text-green-400 mb-3">Saved Images 📂</h2>
 
+        {error && (
+          <div className="text-red-400 mb-3">
+            Failed to load images
+          </div>
+        )}
+
+        {images.length === 0 && !error && (
+          <div className="text-gray-400">
+            No images captured yet
+          </div>
+        )}
+
         <div className="grid grid-cols-4 gap-3">
+
           {images.map((img, i) => (
+
             <img
               key={i}
               src={`http://localhost:5000/cameraUploads/${img}`}
-              className="rounded-lg"
+              alt="capture"
+              className="rounded-lg border border-white/10"
             />
+
           ))}
+
         </div>
+
       </div>
+
     </div>
+
   );
+
 }
